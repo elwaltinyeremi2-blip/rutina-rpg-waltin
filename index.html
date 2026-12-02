@@ -824,6 +824,14 @@ function load(){
           s.shieldUsedOn = s.lastDate;
           bootMsgs.push("🛡️ Un Escudo de Racha salvó tu racha de " + s.streak + " días");
         } else {
+          /* Antes la racha se iba a 0 en silencio: el usuario solo veía el
+             número cambiado, sin ningún aviso de qué pasó ni ánimo para
+             retomarla. Un aviso que no castiga, solo informa y empuja a
+             seguir, es justo lo que hacen bien Duolingo/Habitica al perder
+             una racha: nunca dejar la pérdida en silencio. */
+          if(s.streak > 0){
+            bootMsgs.push("💔 Se rompió tu racha de " + s.streak + " día" + (s.streak===1?"":"s") + ". No pasa nada — hoy empieza una nueva.");
+          }
           s.streak = 0;
         }
       }
