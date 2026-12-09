@@ -280,6 +280,16 @@
   .heat .hcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;}
   .heat .hbox{width:100%;aspect-ratio:1;border-radius:9px;background:#202634;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;}
   .heat .hlbl{font-size:9.5px;color:var(--muted);}
+
+  .monthgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:4px 0 10px;}
+  .monthgrid .mcell{aspect-ratio:1;border-radius:6px;background:#202634;border:1px solid var(--border);}
+  .monthgrid .mcell.partial{background:rgba(96,165,250,.32);border-color:rgba(96,165,250,.55);}
+  .monthgrid .mcell.streak{background:rgba(251,113,55,.48);border-color:var(--fire);}
+  .monthgrid .mcell.perfect{background:rgba(251,191,36,.6);border-color:var(--gold);}
+  .monthgrid .mcell.today{box-shadow:0 0 0 2px var(--rank);}
+  .monthlegend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-bottom:18px;}
+  .monthlegend span{display:inline-flex;align-items:center;gap:5px;}
+  .monthlegend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0;}
   .weekbox{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:16px;}
   .weekbox .wt{font-size:12.5px;font-weight:700;display:flex;justify-content:space-between;margin-bottom:9px;}
   .weekbox .wt b{color:var(--fire);}
@@ -418,6 +428,9 @@
     </div>
     <div class="sechead">🗓️ Últimos 7 días</div>
     <div class="heat" id="heat"></div>
+    <div class="sechead">📅 Último mes</div>
+    <div class="monthgrid" id="monthGrid"></div>
+    <div class="monthlegend" id="monthLegend"></div>
     <div class="sechead">🏅 Récords</div>
     <div class="recgrid">
       <div class="recbox"><div class="rl">Mejor racha</div><div class="rv" id="bestStreakTxt">0</div></div>
@@ -1747,6 +1760,32 @@ function render(){
   const weekDone = cells.filter(c=>c.trigger).length;
   document.getElementById('weekTxt').textContent = weekDone + " / 7";
   document.getElementById('weekBar').style.width = (weekDone/7*100) + '%';
+
+  /* mapa del mes: últimos 30 días, reusando el mismo historial que ya se
+     guarda (hasta 60 días). Ver el mes completo de un vistazo es lo que
+     hace efectivo el método "no rompas la cadena" (Habitica, GitHub,
+     Streaks): la racha deja de ser solo un número y se vuelve un dibujo. */
+  const histByDate = {};
+  state.history.forEach(h=>{ histByDate[h.date] = h; });
+  histByDate[todayStr()] = {trigger:triggerDone, allDone:doneCount===QUESTS.length, doneCount};
+  const todayKey = todayStr();
+  const monthKeys = [];
+  for(let i=29;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    monthKeys.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`);
+  }
+  document.getElementById('monthGrid').innerHTML = monthKeys.map(key=>{
+    const h = histByDate[key];
+    let cls = h ? (h.allDone ? 'perfect' : h.trigger ? 'streak' : (h.doneCount>0 ? 'partial' : '')) : '';
+    if(key === todayKey) cls += ' today';
+    const label = new Date(key+'T12:00:00').toLocaleDateString('es-ES',{day:'numeric',month:'short'});
+    return `<div class="mcell ${cls}" title="${label}"></div>`;
+  }).join('');
+  document.getElementById('monthLegend').innerHTML = `
+    <span><i style="background:rgba(251,191,36,.6);border:1px solid var(--gold);"></i>Día perfecto</span>
+    <span><i style="background:rgba(251,113,55,.48);border:1px solid var(--fire);"></i>Racha contada</span>
+    <span><i style="background:rgba(96,165,250,.32);border:1px solid rgba(96,165,250,.55);"></i>Algo hecho</span>
+    <span><i style="background:#202634;border:1px solid var(--border);"></i>Nada / sin datos</span>`;
 
   /* logros */
   document.getElementById('achGrid').innerHTML = ACHIEVEMENTS.map(a=>{
